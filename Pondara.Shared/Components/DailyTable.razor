@@ -1,0 +1,77 @@
+﻿@using BlazorBootstrap
+@using Pondara.Shared.Models
+@using Pondara.Shared.Services
+@using System.Linq
+@inject IFoodLogService FoodLogService
+
+<div class="container-fluid">
+    <div class="grid-container w-100 d-flex justify-content-center">
+    </div>
+    <div class="d-flex flex-column justify-content-center align-content-center grid-container">
+        <Grid TItem="FoodLog"
+              Class="table table-hover table-bordered"
+              Data="foodLogs"
+              @ref="grid"
+              AllowRowClick="true"
+              OnRowClick="OnRowClick"
+              AllowSorting="false"
+              AllowSummary="false"
+              Responsive="true">
+
+            <GridColumn TItem="FoodLog" HeaderText="Food" PropertyName="Food" SortKeySelector="item => item.Food.Name" HeaderTextAlignment="Alignment.Center" SummaryType="GridSummaryColumnType.None">
+                @($"{context.Food.Name} (x{context.Quantity})")
+            </GridColumn>
+            <GridColumn TItem="FoodLog" HeaderText="#" PropertyName="Quantity" HeaderTextAlignment="Alignment.Center" SummaryType="GridSummaryColumnType.None">
+                @context.Quantity
+            </GridColumn>
+            <GridColumn TItem="FoodLog" HeaderText="Calories" PropertyName="Calories" HeaderTextAlignment="Alignment.Center" SummaryType="GridSummaryColumnType.Sum">
+                @(context.Food.Calories * context.Quantity)
+            </GridColumn>
+            <GridColumn TItem="FoodLog" HeaderText="Fiber (g)" PropertyName="Fiber" HeaderTextAlignment="Alignment.Center" SummaryType="GridSummaryColumnType.Sum">
+                @(context.Food.Fiber * context.Quantity)
+            </GridColumn>
+            <GridColumn TItem="FoodLog" HeaderText="Protein (g)" PropertyName="Protein" HeaderTextAlignment="Alignment.Center" SummaryType="GridSummaryColumnType.Sum">
+                @(context.Food.Protein * context.Quantity)
+            </GridColumn>
+
+        </Grid>
+    </div>
+</div>
+<FoodLogDetails foodLog="selectedFoodLog" @ref="foodLogDetails" OnChanged="OnChangedAsync"></FoodLogDetails>
+
+
+@code {
+    [Parameter] public List<FoodLog>? foodLogs { get; set; }
+    [Parameter] public List<Food>? foods { get; set; }
+    [Parameter] public double calories { get; set; }
+    [Parameter] public double fiber { get; set; }
+    [Parameter] public double protein { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    private bool isLoading = true;
+    private Grid<FoodLog>? grid;
+    private FoodLog selectedFoodLog;
+    private FoodLogDetails? foodLogDetails;
+
+    private async Task OnChangedAsync()
+    {
+        if (OnChanged.HasDelegate) await OnChanged.InvokeAsync();
+    }
+
+    // protected override async Task OnInitializedAsync()
+    // {
+    //     foodLogs ??= await FoodLogService.GetFoodLogsByDateAsync(dateTime);
+    //     foods = foodLogs.Select(fl => fl.Food).ToList();
+    //     calories = foodLogs.Sum(fl => fl.Quantity * fl.Food.Calories);
+    //     fiber = foodLogs.Sum(fl => fl.Quantity * fl.Food.Fiber);
+    //     protein = foodLogs.Sum(fl => fl.Quantity * fl.Food.Protein);
+    //     isLoading = false;
+
+    // }
+
+    private async Task OnRowClick(GridRowEventArgs<FoodLog> args)
+    {
+        selectedFoodLog = args.Item;
+        if (selectedFoodLog is not null) await foodLogDetails.ShowAsync();
+    }
+
+}

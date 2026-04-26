@@ -1,0 +1,88 @@
+﻿@using BlazorBootstrap
+@using Pondara.Shared.Models
+@using Pondara.Shared.Services
+@inject IFoodLogService FoodLogService
+
+<Modal @ref="modal" Size="ModalSize.Small" IsVerticallyCentered="true">
+    <HeaderTemplate>
+        <div class="container-fluid text-center mb-0 px-0">
+            <h6>@Food.Name</h6>
+        </div>
+    </HeaderTemplate>
+    <BodyTemplate>
+        <div class="container text-center mt-0">
+            <div class="d-flex g-4 justify-content-around">
+                <div>
+                    Calories: @Food.Calories
+                </div>
+                <div>
+                    Fiber: @Food.Fiber
+                </div>
+                <div>
+                    Protein: @Food.Protein
+                </div>
+            </div>
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <div class="row g-2 mb-3">
+            <div class="col align-self-center">
+                <label>Amount:</label>
+            </div>
+            <div class="col">
+                <NumberInput @bind-Value="Quantity" id="Quantity" Placeholder="Amount" class="form-control"" />
+            </div>
+            <div class="col">
+                <TimeInput TValue="TimeOnly" @bind-Value="@Time" class="form-control" />
+            </div>
+            <div class="col">
+                <DateInput TValue="DateOnly" @bind-Value="@Date" class="form-control" />
+            </div>
+        </div>
+        <div class="d-flex justify-content-center gap-3 w-100">
+            <Button Class="btn btn-secondary btn-sm" @onclick="OnClick">Log Food</Button>
+            <Button Class="btn btn-secondary btn-sm" Type="ButtonType.Link" To="@editPath">Edit Food</Button>
+        </div>    
+    </FooterTemplate>
+</Modal>
+
+@code {
+    [Parameter] public Food Food { get; set; } = new();
+    private Modal modal = default!;
+    private double Quantity;
+    private DateOnly Date;
+    private TimeOnly Time;
+    private string editPath => "/food/" + Food.Id;
+
+    public async Task ShowAsync()
+    {
+        await modal.ShowAsync();
+    }
+
+    private async Task LogFood()
+    {
+        var dateTime = new DateTime(Date.Year, Date.Month, Date.Day, Time.Hour, Time.Minute, Time.Second);
+
+        var foodLog = new FoodLog
+        {
+            FoodId = Food.Id,
+            EatenAt = dateTime,
+            Quantity = Quantity
+        };
+
+        await FoodLogService.SaveFoodLogAsync(foodLog);
+        await modal.HideAsync();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Date = DateOnly.FromDateTime(DateTime.Now);
+        Time = TimeOnly.FromDateTime(DateTime.Now);
+        Quantity = 1;
+    }
+
+    private async Task OnClick()
+    {
+        await LogFood();
+    }
+}

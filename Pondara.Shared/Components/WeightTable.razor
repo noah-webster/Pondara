@@ -1,0 +1,144 @@
+﻿@inject IWeightLogService weightLogService
+
+<h3 class="text-center">Weight</h3>
+
+<div>
+    <Grid TItem="WeightLog"
+          Data="weightLogs"
+          Class="table table-hover table-bordered grid-background mb-3 grid-container"
+          @ref="grid"
+          AllowRowClick="true"
+          OnRowClick="OnRowClick"
+          AllowPaging="true"
+          PageSize="3">
+          <GridColumns>
+              <GridColumn TItem="WeightLog" HeaderText="Date" PropertyName="WeighedAt">
+                  @context.WeighedAt.ToString("MM/dd/yyyy")
+              </GridColumn>
+              <GridColumn TItem="WeightLog" HeaderText="Weight" PropertyName="Value">
+                  @context.Value lbs.
+              </GridColumn>
+          </GridColumns>
+    </Grid>
+</div>
+
+<div class="d-flex justify-content-center mb-3">
+    <Button Class="btn btn-secondary text-center" @onclick="ShowNewWeightLogModalAsync">Log Weight</Button>
+</div>
+
+<Modal @ref="newWeightLogModal"
+       IsVerticallyCentered="true"
+       Title="Log Weight">
+    <BodyTemplate>
+        <div class="d-flex justify-content-around">
+            <div class="row">
+                <div>
+                    <label class="form-label">Date:</label>
+                    <DateInput TValue="DateOnly" @bind-Value="@dateOnlyNew" class="form-control mb-3" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Weight</label>
+                    <NumberInput TValue="double" @bind-Value="@newWeight" class="form-control mb-3" />
+                </div>
+                <div class="mb-3 text-center">
+                    <Button Class="btn btn-secondary" @onclick="OnClickLogNewWeight">Save</Button>
+                </div>
+                
+            </div>
+        </div>
+    </BodyTemplate>
+</Modal>
+
+<Modal @ref="editWeightLogModal"
+       IsVerticallyCentered="true"
+       Title="Update Injection">
+    <BodyTemplate>
+        <p>@selectedWeightLog.Id</p>
+        <div class="d-flex justify-content-around">
+            <div class="row">
+                <div>
+                    <label class="form-label">Date:</label>
+                    <DateInput TValue="DateOnly" @bind-Value="@dateOnlyOld" class="form-control mb-3" />
+                </div>
+                <div>
+                    <NumberInput TValue="double" @bind-Value="@oldWeight" class="form-control mb-3" />
+                </div>
+                <div class="d-flex justify-content-center gap-3">
+                    <Button Class="btn btn-secondary" @onclick="OnClickUpdateWeight">Update Weight</Button>
+                    <Button Class="btn btn-secondary" @onclick="OnClickDeleteWeight">Delete Weight</Button>
+                </div>
+                
+            </div>
+        </div>
+    </BodyTemplate>
+</Modal>
+
+@code {
+    private Grid<WeightLog> grid = default!;
+    private List<WeightLog> weightLogs;
+    private Modal newWeightLogModal = default!;
+    private Modal editWeightLogModal = default!;
+    private DateOnly dateOnlyNew;
+    private DateOnly dateOnlyOld;
+    private double newWeight;
+    private double oldWeight;
+    private WeightLog selectedWeightLog;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    protected async override Task OnInitializedAsync()
+    {
+        weightLogs = await weightLogService.GetAllWeightLogsAsync();
+        dateOnlyNew = DateOnly.FromDateTime(DateTime.Now);
+
+        var log = await weightLogService.GetMostRecentLog() ?? new WeightLog();
+        newWeight = log.Value;
+    }
+
+    private async Task OnRowClick(GridRowEventArgs<WeightLog> args)
+    {
+        selectedWeightLog = args.Item;
+        dateOnlyOld = DateOnly.FromDateTime(selectedWeightLog.WeighedAt);
+        oldWeight = selectedWeightLog.Value;
+        await editWeightLogModal.ShowAsync();
+    }
+
+    private async Task OnClickLogNewWeight()
+    {
+        var weightLog = new WeightLog(newWeight, dateOnlyNew.ToDateTime(TimeOnly.MinValue));
+        await weightLogService.SaveWeightLogAsync(weightLog);
+        
+        weightLogs = await weightLogService.GetAllWeightLogsAsync();
+        await newWeightLogModal.HideAsync();
+        
+        ToastService.Notify(new(ToastType.Success, $"Logged weigh-in at {dateOnlyNew.ToString("MM/dd/yyyy")}"));
+    }
+
+    private async Task OnClickUpdateWeight()
+    {
+        if (selectedWeightLog is null) return;
+
+        selectedWeightLog.Value = oldWeight;
+        selectedWeightLog.WeighedAt = dateOnlyOld.ToDateTime(TimeOnly.MinValue);
+
+        await weightLogService.SaveWeightLogAsync(selectedWeightLog);
+        await editWeightLogModal.HideAsync();
+
+        weightLogs = await weightLogService.GetAllWeightLogsAsync();
+        ToastService.Notify(new(ToastType.Success, "Weight updated successfully."));
+    }
+
+    private async Task OnClickDeleteWeight()
+    {
+        if (selectedWeightLog is null) return;
+
+        await weightLogService.DeleteWeightLogAsync(selectedWeightLog.Id);
+        await editWeightLogModal.HideAsync();
+
+        weightLogs = await weightLogService.GetAllWeightLogsAsync();
+        ToastService.Notify(new(ToastType.Danger, "Weight log deleted."));
+    }
+    private async Task ShowNewWeightLogModalAsync()
+    {
+        await newWeightLogModal.ShowAsync();
+    }
+}

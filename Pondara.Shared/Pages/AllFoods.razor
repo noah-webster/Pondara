@@ -1,0 +1,17 @@
+﻿@page "/foods"
+@using Pondara.Shared.Models
+@using Pondara.Shared.Services
+@using Pondara.Shared.Components
+@inject IFoodService foodService
+
+<h1 class="text-center mb-3">All Foods</h1>
+<FoodListGrid Foods="AllFoodsList"></FoodListGrid>
+
+@code {
+    private List<Food> AllFoodsList = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        AllFoodsList = await foodService.GetFoodsAsync();
+    }
+}

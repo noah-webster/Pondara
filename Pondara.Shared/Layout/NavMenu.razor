@@ -1,0 +1,65 @@
+﻿@using BlazorBootstrap
+<div class="d-none d-md-block">
+    <div class="top-row ps-3 navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="">Pondara</a>
+        </div>
+    </div>
+
+    <input type="checkbox" title="Navigation menu d-md-none" class="navbar-toggler" />
+
+    <div class="nav-scrollable bg-secondary" onclick="document.querySelector('.navbar-toggler').click()">
+        <nav class="nav flex-column">
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="summary">
+                    <Icon Name="IconName.ThreeDots" class="me-2"></Icon> Summary
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                    <Icon Name="IconName.Calendar2Date" class="me-2"></Icon> Today
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="foods">
+                    <Icon Name="IconName.Plus" class="me-2"></Icon> Add Food
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="logs">
+                    <Icon Name="IconName.Clipboard" class="me-2"></Icon> Logging
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="settings">
+                    <Icon Name="IconName.Gear" class="me-2"></Icon> Settings
+                </NavLink>
+            </div>
+        </nav>
+    </div>
+</div>
+
+<nav class="navbar fixed-bottom navbar-light bg-light d-md-none border-top">
+    <div class="container-fluid justify-content-around">
+        <NavLink class="nav-link text-center" href="summary">
+            <Icon Name="IconName.ThreeDots" Size="IconSize.x6"></Icon>
+            <div style="font-size: 0.75rem;">Summary</div>
+        </NavLink>
+        <NavLink class="nav-link text-center" href="">
+            <Icon Name="IconName.Calendar2Date" Size="IconSize.x6"></Icon>
+            <div style="font-size: 0.75rem;">Today</div>
+        </NavLink>
+        <NavLink class="nav-link text-center" href="foods">
+            <Icon Name="IconName.Plus" Size="IconSize.x6"></Icon>
+            <div style="font-size: 0.75rem;">Add Food</div>
+        </NavLink>
+        <NavLink class="nav-link text-center" href="logs">
+            <Icon Name="IconName.Clipboard" Size="IconSize.x6"></Icon>
+            <div style="font-size: 0.75rem;">Logging</div>
+        </NavLink>
+        <NavLink class="nav-link text-center" href="settings">
+            <Icon Name="IconName.Gear" Size="IconSize.x6"></Icon>
+            <div style="font-size: 0.75rem;">Settings</div>
+        </NavLink>
+    </div>
+</nav>

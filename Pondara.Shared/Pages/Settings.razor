@@ -1,0 +1,121 @@
+@page "/settings"
+@using BlazorBootstrap.Components.Form.SelectInput
+@inject ISettingsService settingsService
+
+@* <h1 class="text-center mb-3">Settings</h1> *@
+
+
+<div class="container w-75">
+    <h3 class="text-center">Goals</h3>
+    <div class="goals-container container-fluid border border-1 rounded-5 mb-3 p-3">
+        <div class="form-floating mb-2 mt-3">
+            <NumberInput TValue="double"
+                         @bind-Value="weightGoal" />
+            <label for="goalWeight">Goal Weight</label>
+        </div>
+        <div class="form-floating mb-2">
+            <NumberInput TValue="double"
+                         @bind-Value="calorieGoal" />
+            <label for="goalWeight">Calorie Goal</label>
+        </div>
+        <div class="form-floating mb-2">
+            <NumberInput TValue="double"
+                         @bind-Value="fiberGoal" />
+            <label for="goalWeight">Fiber Goal</label>
+        </div>
+        <div class="form-floating mb-2">
+            <NumberInput TValue="double"
+                         @bind-Value="proteinGoal" />
+            <label for="goalWeight">Protein Goal</label>
+        </div>
+    </div>
+    <h3 class="text-center">Medication Info</h3>
+    <div class="medication-info-container container-fluid border border-1 rounded-5 p-3 mb-2">
+        <div class="mb-2">
+            <label class="form-label">Medication Type</label>
+            <InputSelect @bind-Value="SelectedMedicationType" class="form-select">
+                @foreach (var type in Enum.GetValues<MedicationType>())
+                {
+                    <option value="@type">@type.GetDescription()</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Dose</label>
+            <InputSelect @bind-Value="selectedDose" class="form-select">
+                @if (doseOptions != null)
+                {
+                    @foreach (var dose in doseOptions)
+                    {
+                        <option value="@dose">@dose</option>
+                    }
+                }
+            </InputSelect>
+        </div>
+        <div class="mb-2">
+            <label class="form-label">How often? (In days)</label>
+            <NumberInput TValue="int" EnableMinMax="true" Min="1" Max="7" @bind-Value="medicationFrequency"></NumberInput>
+        </div>
+    </div>
+    <div class="text-center mb-lg-5">
+        <Button Class="btn btn-secondary text-center" @onclick="SaveGoalsAsync">Save</Button>
+    </div>
+</div>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private double weightGoal;
+    private double calorieGoal;
+    private double fiberGoal;
+    private double proteinGoal;
+    private int medicationFrequency;
+
+    private MedicationLog medicationLog = new();
+    private List<double> doseOptions => medicationLog.AvailableDosages;
+    private double selectedDose;
+
+    private MedicationType SelectedMedicationType
+    {
+        get => medicationLog.Medication;
+        set
+        {
+            if (medicationLog.Medication != value)
+            {
+                medicationLog.Medication = value;
+                selectedDose = medicationLog.AvailableDosages.FirstOrDefault();
+                StateHasChanged();
+            }
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadGoalsAsync();
+        medicationLog = new MedicationLog()
+        {
+            Medication = await settingsService.GetMedicationTypeAsync()
+        };
+        selectedDose = await settingsService.GetDoseAsync();
+        medicationFrequency = await settingsService.GetMedicationFrequencyAsync();
+    }
+
+    private async Task LoadGoalsAsync()
+    {
+        weightGoal = await settingsService.GetWeightGoalAsync();
+        calorieGoal = await settingsService.GetCalorieGoalAsync();
+        fiberGoal = await settingsService.GetFiberGoalAsync();
+        proteinGoal = await settingsService.GetProteinGoalAsync();
+    }
+
+    private async Task SaveGoalsAsync()
+    {
+        await settingsService.SaveWeightGoalAsync(weightGoal);
+        await settingsService.SaveCalorieGoalAsync(calorieGoal);
+        await settingsService.SaveFiberGoalAsync(fiberGoal);
+        await settingsService.SaveProteinGoalAsync(proteinGoal);
+        await settingsService.SaveMedicationTypeAsync(SelectedMedicationType);
+        await settingsService.SaveDoseAsync(selectedDose);
+        await settingsService.SaveMedicationFrequencyAsync(medicationFrequency);
+        ToastService.Notify(new(ToastType.Success, "Your goals were saved!"));
+    }
+}

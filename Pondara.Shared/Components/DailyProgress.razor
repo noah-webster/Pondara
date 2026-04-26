@@ -1,0 +1,122 @@
+﻿@using BlazorBootstrap
+@inject ISettingsService settingsService
+
+<div class="container-fluid">
+    <div class="container-fluid">
+        <div class="row align-items-center justify-content-around">
+            <div class="col d-flex flex-column align-items-center">
+                <div class="text-center">
+                    Calories:
+                </div>
+                <div class="row mb-1">
+                    @Calories / @calorieGoal
+                </div>
+                <div class="w-100 px-4">
+                    <Progress Class="mb-3">
+                        <ProgressBar @ref="caloriesProgressBar" Type="ProgressType.Default"></ProgressBar>
+                    </Progress>
+                </div>
+            </div>
+            <div class="col d-flex flex-column align-items-center">
+                <div class="row">
+                    Fiber:
+                </div>
+                <div class="row mb-1">
+                    @Fiber / @fiberGoal
+                </div>
+                <div class="w-100 px-4">
+                    <Progress Class="mb-3">
+                        <ProgressBar @ref="fiberProgressBar"></ProgressBar>
+                    </Progress>
+                </div>
+            </div>
+            <div class="col d-flex flex-column align-items-center">
+                <div>
+                    Protein:
+                </div>
+                <div class="row mb-1">
+                    @Protein / @proteinGoal
+                </div>
+                <div class="w-100 px-4">
+                    <Progress Class="mb-3">
+                        <ProgressBar @ref="proteinProgressBar"></ProgressBar>
+                    </Progress>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public double Calories { get; set; }
+    [Parameter] public double Fiber { get; set; }
+    [Parameter] public double Protein { get; set; }
+
+    double calorieProgress;
+    double fiberProgress;
+    double proteinProgress;
+
+    double calorieGoal;
+    double fiberGoal;
+    double proteinGoal;
+
+
+    ProgressBar caloriesProgressBar = default!;
+    ProgressBar fiberProgressBar = default!;
+    ProgressBar proteinProgressBar = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        calorieGoal = await settingsService.GetCalorieGoalAsync();
+        fiberGoal = await settingsService.GetFiberGoalAsync();
+        proteinGoal = await settingsService.GetProteinGoalAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (calorieGoal > 0) calorieProgress = (Calories / calorieGoal);
+        if (fiberGoal > 0) fiberProgress = (Fiber / fiberGoal);
+        if (proteinGoal > 0) proteinProgress = (Protein / proteinGoal);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        UpdateBars(calorieProgress, fiberProgress, proteinProgress);
+    }
+
+    private void UpdateBars(double calorieProgress, double fiberProgress, double proteinProgress)
+    {
+        if (calorieProgress > 1){
+            caloriesProgressBar.SetWidth(100);
+            caloriesProgressBar.SetColor(ProgressColor.Danger);
+        }
+        else
+        { 
+            caloriesProgressBar.SetWidth(calorieProgress * 100);
+            caloriesProgressBar.SetColor(ProgressColor.Success);
+        }
+
+        if (fiberProgress >= 1)
+        {
+            fiberProgressBar.SetWidth(100);
+            fiberProgressBar.SetColor(ProgressColor.Success);
+        }
+        else fiberProgressBar.SetWidth(fiberProgress * 100);
+
+        if (fiberProgress < 0.5) fiberProgressBar.SetColor(ProgressColor.Danger);
+        else if (fiberProgress < 1) fiberProgressBar.SetColor(ProgressColor.Warning);
+
+        if (proteinProgress >= 1)
+        {
+            proteinProgressBar.SetWidth(100);
+            proteinProgressBar.SetColor(ProgressColor.Success);
+        }
+        else proteinProgressBar.SetWidth(proteinProgress * 100);
+
+        if (proteinProgress < 0.5) proteinProgressBar.SetColor(ProgressColor.Danger);
+        else if (proteinProgress < 0.75) proteinProgressBar.SetColor(ProgressColor.Warning);
+    }
+}

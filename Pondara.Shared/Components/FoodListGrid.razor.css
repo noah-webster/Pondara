@@ -1,0 +1,11 @@
+.grid-container ::deep .table th {
+    background-color: #0D1B2A;
+}
+
+.grid-container ::deep .table tr:nth-child(odd) {
+    background-color: #415A77;
+}
+
+.grid-container ::deep .table tr:nth-child(even) {
+    background-color: #778DA9;
+}

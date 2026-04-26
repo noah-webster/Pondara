@@ -1,0 +1,67 @@
+﻿@page "/summary"
+@using Pondara.Shared.Components
+@inject IFoodLogService foodLogService
+@inject IWeightLogService weightLogService
+@inject IMedicationLogService medicationLogService
+@inject ISettingsService settingsService
+
+<div class="border border-1 rounded px-3 py-2 mb-5">
+    <h4 class="text-center mt-2 mb-2">Today:</h4>
+    <DailyProgress Calories="calories" Fiber="fiber" Protein="protein"></DailyProgress>
+</div>
+
+<div class="border border-1 rounded px-3 py-2">
+    <h4 class="text-center mt-2 mb-3">Weight Goals:</h4>
+    <div class="row">
+        <div class="col">
+            <h6 class="text-center mb-2">Starting Weight: @startingWeight</h6>
+            <h6 class="text-center mb-2">Current Weight: @currentWeight</h6>
+            <h6 class="text-center mb-2">Weight Lost: @weightLost</h6>
+            <h6 class="text-center mb-2">Goal Weight: @goalWeight</h6>
+            <h6 class="text-center mb-2">Pounds Left: @weightToLose</h6>
+            <h6 class="text-center mb-2">Percentage Complete: @percentageLost</h6>
+        </div>
+    </div>
+</div>
+
+
+
+
+@code {
+    private double calories;
+    private double fiber;
+    private double protein;
+
+    private double startingWeight;
+    private double currentWeight;
+    private double goalWeight;
+    private double weightToLose;
+    private double weightLost;
+    private string percentageLost;
+
+    private int medicationInterval;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var now = DateTime.Now;
+        calories = await foodLogService.GetDailyCaloriesAsync(now);
+        fiber = await foodLogService.GetDailyFiberAsync(now);
+        protein = await foodLogService.GetDailyProteinAsync(now);
+
+        goalWeight = await settingsService.GetWeightGoalAsync();
+
+        var weightLogs = await weightLogService.GetAllWeightLogsAsync();
+
+        WeightLog startingWeightLog = weightLogs.LastOrDefault() ?? new();
+        WeightLog currentWeightLog = weightLogs.FirstOrDefault() ?? new();
+
+        startingWeight = startingWeightLog.Value;
+        currentWeight = currentWeightLog.Value;
+        weightToLose = Math.Round((currentWeight - goalWeight), 1);
+        weightLost = Math.Round((startingWeight - currentWeight), 1);
+        percentageLost = (weightLost / weightToLose).ToString("P");
+
+ 
+    }
+}

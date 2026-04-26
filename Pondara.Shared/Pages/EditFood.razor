@@ -1,0 +1,17 @@
+﻿@page "/food/{id:int}"
+@using Pondara.Shared.Components
+@using Pondara.Shared.Models
+@using Pondara.Shared.Services
+@inject IFoodService FoodService
+
+<h3>@food.Name</h3>
+<FoodForm Food="food"></FoodForm>
+@code {
+    private Food food;
+    [Parameter] public int id { get; set; }
+
+    protected async override Task OnInitializedAsync()
+    {
+        food = await FoodService.GetFoodByIdAsync(id) ?? new();
+    }
+}

@@ -1,0 +1,58 @@
+﻿@page "/"
+@using Pondara.Shared.Components
+@using Pondara.Shared.Models
+@using Pondara.Shared.Services
+@inject IFoodLogService FoodLogService
+
+<div class="container-fluid d-flex justify-content-around mb-3">
+    <button class="btn btn-secondary" @onclick="DecrementDay">&lt;</button>
+    <h1>@dateTime.ToShortDateString()</h1>
+    <button class="btn btn-secondary" @onclick="IncrementDay">&gt;</button>   
+</div>
+
+<DailyProgress 
+    Calories="calories"
+    Fiber="fiber"
+    Protein="protein"></DailyProgress>
+
+<DailyTable foodLogs="foodLogs"
+        foods="foods"
+        calories="calories"
+        fiber="fiber"
+        protein="protein"
+        OnChanged="GetDailyDataAsync"></DailyTable>
+
+@code {
+    private DateTime dateTime = DateTime.Now;
+    private List<FoodLog>? foodLogs;
+    private List<Food>? foods;
+    private double calories;
+    private double fiber;
+    private double protein;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await GetDailyDataAsync();
+    }
+
+    private async Task GetDailyDataAsync()
+    {
+        foodLogs = await FoodLogService.GetFoodLogsByDateAsync(dateTime);
+        foods = foodLogs.Select(fl => fl.Food).ToList();
+        calories = foodLogs.Sum(fl => fl.Quantity * fl.Food.Calories);
+        fiber = foodLogs.Sum(fl => fl.Quantity * fl.Food.Fiber);
+        protein = foodLogs.Sum(fl => fl.Quantity * fl.Food.Protein);
+    }
+
+    private async Task IncrementDay()
+    {
+        dateTime = dateTime.AddDays(1);
+        await GetDailyDataAsync();
+    }
+
+    private async Task DecrementDay()
+    {
+        dateTime = dateTime.AddDays(-1);
+        await GetDailyDataAsync();
+    }
+}

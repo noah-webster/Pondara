@@ -1,0 +1,92 @@
+﻿@using BlazorBootstrap
+@using Pondara.Shared.Models
+@using Pondara.Shared.Services
+@inject IFoodService FoodService
+@inject NavigationManager NavigationManager
+<div class="d-flex justify-content-center gap-5 align-content-center mb-3">
+    <div class="mb-3">
+        <TextInput @bind-Value="foodQuery"
+                   @bind-Value:after="OnInput"
+                   AutoComplete="false"          
+                   id="search" Placeholder="Search Foods..."
+                   class="form-control" />
+    </div>
+    <div>
+        <Button Class="btn btn-secondary btn-small" Type="ButtonType.Link" To="/food/add">Add Food</Button>
+    </div>
+</div>
+<div class="grid-container">
+    <Grid TItem="Food"
+          Data="SearchedFoods"
+          Class="table table-hover table-bordered grid-background"
+          @ref="grid"
+          AllowRowClick="true"
+          OnRowClick="OnRowClick"
+          AllowPaging="true"
+          PageSize="10">
+        <GridColumns>
+            <GridColumn TItem="Food" HeaderText="Name" PropertyName="Name" SortKeySelector="item => item.Name">
+                @context.Name
+            </GridColumn>
+            <GridColumn TItem="Food" HeaderText="Calories" PropertyName="Calories" SortKeySelector="item => item.Calories">
+                @context.Calories
+            </GridColumn>
+            <GridColumn TItem="Food" HeaderText="Protein (g)" PropertyName="Protein" SortKeySelector="item => item.Protein">
+                @context.Protein
+            </GridColumn>
+            <GridColumn TItem="Food" HeaderText="Fiber (g)" PropertyName="Fiber" SortKeySelector="item => item.Fiber">
+                @context.Fiber
+            </GridColumn>
+        </GridColumns>
+    </Grid>
+</div>
+
+<FoodDetails @ref="foodDetailsModal" Food="selectedFood" />
+
+@code {
+    [Parameter] public List<Food>? Foods { get; set; }
+    private List<Food>? searchedFoods { get; set; }
+    private List<Food>? SearchedFoods {
+        get => searchedFoods;
+        set
+        {
+            if (searchedFoods == value) return;
+            searchedFoods = value;
+        }
+    }
+    private string foodQuery = String.Empty;
+    private Grid<Food>? grid;
+    private FoodDetails? foodDetailsModal;
+    private Food selectedFood = new();
+    private int pageSize = 1;
+    private int currentPage = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Foods ??= new();
+        SearchedFoods = Foods;
+    }
+
+    private void NavigateToFood(int id)
+    {
+        NavigationManager.NavigateTo($"/food/{id}");
+    }
+
+    private void OnInput()
+    {
+        SearchedFoods = Foods;
+        SearchedFoods = Foods
+                        .Where(f => f.Name.Contains(foodQuery, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+    }
+
+    private async Task OnRowClick(GridRowEventArgs<Food> args)
+    {
+        selectedFood = args.Item;
+        if (foodDetailsModal != null)
+        {
+            await foodDetailsModal.ShowAsync();
+        }
+    }
+
+}

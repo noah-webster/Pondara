@@ -1,0 +1,74 @@
+﻿@using BlazorBootstrap
+@using Pondara.Shared.Models
+@using Pondara.Shared.Services
+@inject IFoodService FoodService
+@inject NavigationManager navigationManager
+
+<form>
+    <div class="mb-3">
+        <div class="form-floating mb-3">
+            <TextInput @bind-Value="Food.Name" id="Name" Placeholder="Name" class="form-control"/>
+            <label for="Name">Name</label>
+        </div>
+        <div class="row g-2">
+            <div class="col">
+                <div class="form-floating mb-3">
+                    <NumberInput TValue="double" @bind-Value="Food.Calories" id="Calories" Placeholder="Calories" class="form-control" onfocus="this.select()"/>
+                    <label for="Calories">Calories</label>
+                </div>
+            </div>
+            <div class="col">
+                <div class="form-floating mb-3 col">
+                    <NumberInput TValue="double" @bind-Value="Food.Protein" id="Protein" Placeholder="Protein" class="form-control" onfocus="this.select()"/>
+                    <label for="Protein">Protein</label>
+                </div>
+            </div>
+            <div class="form-floating mb-3 col">
+                <NumberInput TValue="double" @bind-Value="Food.Fiber" id="Fiber" Placeholder="Fiber" class="form-control" onfocus="this.select()"/>
+                <label for="Fiber">Fiber</label>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex justify-content-around">
+        <Button Class="btn btn-secondary btn-lg" @onclick="SaveFood">Save Food</Button>
+        @if (!isNew)
+        {
+            <Button Class="btn btn-secondary btn-lg" @onclick="() => modal.ShowAsync()">Delete Food</Button>
+        }
+
+    </div>
+    <Modal @ref="modal" Title="Confirm Delete">
+        <BodyTemplate>
+            Are you sure you want to delete @Food.Name?
+        </BodyTemplate>
+        <FooterTemplate>
+            <div class="d-flex w-100 gap-3 justify-content-center">
+                <Button Class="btn btn-secondary btn-lg" @onclick="DeleteFoodAsync">Yes</Button>
+                <Button Class="btn btn-secondary btn-lg" @onclick="() => modal.HideAsync()">No</Button>
+            </div>
+        </FooterTemplate>
+    </Modal>
+</form>
+
+
+@code {
+    [Parameter] public Food Food { get; set; } = new();
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private bool isNew => Food is null || Food.Id == 0;
+    private Modal modal = default!;
+
+    private async Task SaveFood()
+    {
+        await FoodService.SaveFoodAsync(Food);
+        ToastService.Notify(new(ToastType.Success, $"{Food.Name} was saved."));
+        navigationManager.NavigateTo("/foods");
+    }
+
+    private async Task DeleteFoodAsync()
+    {
+        await FoodService.DeleteFoodAsync(Food.Id);
+        ToastService.Notify(new(ToastType.Secondary, $"{Food.Name} was deleted."));
+        navigationManager.NavigateTo("/foods");
+    }
+
+}

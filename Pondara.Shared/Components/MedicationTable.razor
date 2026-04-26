@@ -1,0 +1,156 @@
+﻿@using Pondara.Shared.Enums
+@inject IMedicationLogService medicationLogService
+@inject ISettingsService settingsService
+
+<h3 class="text-center mb-3">Medication</h3>
+<div class="grid-container">
+    <Grid TItem="MedicationLog"
+          Data="medicationLogs"
+          Class="table table-hover table-bordered grid-background mb-3 grid-container"
+          @ref="grid"
+          AllowRowClick="true"
+          OnRowClick="OnRowClick"
+          AllowPaging="true"
+          PageSize="3">
+        <GridColumns>
+            <GridColumn TItem="MedicationLog" HeaderText="Date Taken" PropertyName="DateTaken" SortKeySelector="item => item.TakenAt">
+                @context.TakenAt.ToString("MM/dd/yyyy")
+            </GridColumn>
+            <GridColumn TItem="MedicationLog" HeaderText="Time Taken" PropertyName="TimeTaken" SortKeySelector="item => item.TakenAt">
+                @context.TakenAt.ToString(@"hh\:mm")
+            </GridColumn>
+            <GridColumn TItem="MedicationLog" HeaderText="Dosage (mg)" PropertyName="Dosage" SortKeySelector="item => item.Dosage">
+                @context.Dosage mg
+            </GridColumn>
+        </GridColumns>
+    </Grid>
+</div>
+
+<div class="d-flex justify-content-center mb-3">
+    <Button Class="btn btn-secondary text-center" @onclick="ShowNewMedicationLogModalAsync">Log Medication</Button>
+</div>
+
+<Modal @ref="newShotLogModal"
+    IsVerticallyCentered="true"
+    Title="Log New Injection">
+    <BodyTemplate>
+        <div class="d-flex justify-content-around">
+            <div class="row">
+                <div>
+                    <label class="form-label">Date:</label>
+                    <DateInput TValue="DateOnly" @bind-Value="@dateOnlyNew" class="form-control mb-3" />
+                </div>
+                <div>
+                    <label class="form-label">Time:</label>
+                    <TimeInput TValue="TimeOnly" @bind-Value="@timeOnlyNew" class="form-control mb-3" />
+                </div>
+                <div class="mb-3">
+                    <EnumInput TEnum="InjectionType" @bind-Value="injectionTypeNew"></EnumInput>
+                </div>
+                <Button Class="btn btn-secondary" @onclick="OnClickLogNewInjection">Log Injection</Button>
+            </div>
+        </div>
+    </BodyTemplate>
+</Modal>
+
+<Modal @ref="editShotLogModal"
+       IsVerticallyCentered="true"
+       Title="Update Injection">
+    <BodyTemplate>
+        <p>@selectedMedicationLog.id</p>
+        <div class="d-flex justify-content-around">
+            <div class="row">
+                <div>
+                    <label class="form-label">Date:</label>
+                    <DateInput TValue="DateOnly" @bind-Value="@dateOnlyOld" class="form-control mb-3" />
+                </div>
+                <div>
+                    <label class="form-label">Time:</label>
+                    <TimeInput TValue="TimeOnly" @bind-Value="@timeOnlyOld" class="form-control mb-3" />
+                </div>
+                <div>
+                    <EnumInput TEnum="InjectionType" @bind-Value="injectionTypeOld"></EnumInput>
+                </div>
+                <div class="d-flex justify-content-center gap-3">
+                    <Button Class="btn btn-secondary" @onclick="OnClickUpdateInjection">Update Injection</Button>
+                    <Button Class="btn btn-secondary" @onclick="OnClickDeleteOldInjection">Delete Injection</Button>
+                </div>
+                
+            </div>
+        </div>
+    </BodyTemplate>
+</Modal>
+
+
+
+@code {
+    private TimeOnly timeOnlyNew;
+    private DateOnly dateOnlyNew;
+    private TimeOnly timeOnlyOld;
+    private DateOnly dateOnlyOld;
+    private Modal newShotLogModal = default!;
+    private Modal editShotLogModal = default!;
+    private List<MedicationLog> medicationLogs;
+    private Grid<MedicationLog> grid = default!;
+    private MedicationLog selectedMedicationLog;
+    private MedicationLog newMedicationLog;
+    private int injectionTypeNew;
+    private int injectionTypeOld;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+
+    protected async override Task OnInitializedAsync()
+    {
+        timeOnlyNew = TimeOnly.FromDateTime(DateTime.Now);
+        dateOnlyNew = DateOnly.FromDateTime(DateTime.Now);
+
+        medicationLogs = await medicationLogService.GetAllMedicationLogsAsync();
+    }
+
+    private async Task OnRowClick(GridRowEventArgs<MedicationLog> args)
+    {
+        selectedMedicationLog = args.Item;
+        dateOnlyOld = DateOnly.FromDateTime(selectedMedicationLog.TakenAt);
+        timeOnlyOld = TimeOnly.FromDateTime(selectedMedicationLog.TakenAt);
+        await editShotLogModal.ShowAsync();
+    }
+
+    private async Task ShowNewMedicationLogModalAsync()
+    {
+        await newShotLogModal.ShowAsync();
+    }
+    private async Task OnClickLogNewInjection()
+    {
+        newMedicationLog = new()
+            {
+                TakenAt = new DateTime(dateOnlyNew, timeOnlyNew),
+                InjectionSite = (InjectionType)injectionTypeNew,
+                Medication = await settingsService.GetMedicationTypeAsync(),
+                Dosage = await settingsService.GetDoseAsync()
+            };
+
+        await medicationLogService.SaveMedicationLogAsync(newMedicationLog);
+        await newShotLogModal.HideAsync();
+        medicationLogs = await medicationLogService.GetAllMedicationLogsAsync();
+        ToastService.Notify(new(ToastType.Success, $"Logged {newMedicationLog.Medication} at {newMedicationLog.TakenAt.ToString("MM/dd/yyyy hh:mm tt")}"));
+
+    }
+
+    private async Task OnClickUpdateInjection()
+    {
+        await editShotLogModal.HideAsync();
+        selectedMedicationLog.TakenAt = new DateTime(dateOnlyOld, timeOnlyOld);
+        selectedMedicationLog.InjectionSite = (InjectionType)injectionTypeOld;
+        await medicationLogService.SaveMedicationLogAsync(selectedMedicationLog);
+        ToastService.Notify(new(ToastType.Success, $"Updated Medication Log"));
+    }
+
+    private async Task OnClickDeleteOldInjection()
+    {
+        await medicationLogService.DeleteMedicationLogAsync(selectedMedicationLog.id);
+        await editShotLogModal.HideAsync();
+        medicationLogs = await medicationLogService.GetAllMedicationLogsAsync();
+        var settingsMedicationType = await settingsService.GetMedicationTypeAsync();
+        ToastService.Notify(new(ToastType.Secondary, $"Deleted log of {settingsMedicationType} at {selectedMedicationLog.TakenAt.ToString("MM/dd/yyyy hh:mm tt")}"));
+    }
+}

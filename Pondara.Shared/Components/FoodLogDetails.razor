@@ -1,0 +1,85 @@
+﻿@inject IFoodLogService FoodLogService
+@inject NavigationManager nav
+
+<Modal @ref="modal" Size="ModalSize.Small" IsVerticallyCentered="true">
+    <BodyTemplate>
+        <div class="container text-center mt-0">
+            <div class="d-flex g-4 justify-content-around">
+                <div>
+                    Calories: @foodLog.Food.Calories
+                </div>
+                <div>
+                    Fiber: @foodLog.Food.Fiber
+                </div>
+                <div>
+                    Protein: @foodLog.Food.Protein
+                </div>
+            </div>
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <div class="row g-2 mb-3">
+            <div class="col align-self-center">
+                <label>Amount:</label>
+            </div>
+            <div class="col">
+                <NumberInput @bind-Value="foodLog.Quantity" id="Quantity" Placeholder="Amount" class="form-control" "   />
+            </div>
+            <div class="col">
+                <TimeInput TValue="TimeOnly" @bind-Value="@timeOnly" class="form-control" />
+            </div>
+        </div>
+        <div class="d-flex justify-content-around w-100">
+            <Button Class="btn btn-secondary btn-sm" @onclick="UpdateOnClickAsync">Update</Button>
+            <Button Class="btn btn-secondary btn-sm" @onclick="DeleteOnClickAsync">Delete</Button>
+        </div>
+    </FooterTemplate>
+</Modal>
+
+@code {
+    [Parameter] public FoodLog foodLog { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private Modal modal = default!;
+    private string editPath => "/food/" + foodLog.Food.Id;
+
+    private TimeOnly timeOnly;
+
+    private DateOnly dateOnly => DateOnly.FromDateTime(foodLog.EatenAt);
+
+    private async Task UpdateOnClickAsync()
+    {
+        await SaveFoodLogAsync();
+        ToastService.Notify(new(ToastType.Success, $"{foodLog.Food.Name} was updated."));
+        if (OnChanged.HasDelegate) await OnChanged.InvokeAsync();
+        await modal.HideAsync();
+    }
+
+    private async Task DeleteOnClickAsync()
+    {
+        await DeleteFoodLogAsync();
+        ToastService.Notify(new(ToastType.Secondary, $"{foodLog.Food.Name} was deleted."));
+        if (OnChanged.HasDelegate) await OnChanged.InvokeAsync();
+        await modal.HideAsync();
+
+    }
+
+    public async Task ShowAsync()
+    {
+        await modal.ShowAsync();
+        timeOnly = TimeOnly.FromDateTime(foodLog.EatenAt);
+    }
+
+    private async Task SaveFoodLogAsync()
+    {
+        foodLog.EatenAt = new DateTime(dateOnly, timeOnly);
+        await FoodLogService.SaveFoodLogAsync(foodLog);
+    }
+
+    private async Task DeleteFoodLogAsync()
+    {
+        await FoodLogService.DeleteFoodLogAsync(foodLog.Id);
+
+    }
+
+}
