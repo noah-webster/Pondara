@@ -44,4 +44,4 @@ One of the core strengths of this project is its **Clean Architecture** approach
 5. The SQLite database will be automatically created and migrated on first launch.
 
 ---
-*Created by Noah — Driven by personal health goals and a passion for clean, functional code.*
+Driven by personal health goals and a passion for clean, functional code.*
